@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TJBANK | Pesquisa Viagens TJBANK</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+        :root {
+            --bg-page: #EEF2F7;
+            --bg-card: #FFFFFF;
+            --header-bg: #12294D;
+            --gold: #C9A24B;
+            --gold-hover: #D8B76A;
+            --text-primary: #12294D;
+            --text-secondary: #526075;
+            --hover-bg: #F7F4EC;
+            --border-color: #D6DCE6;
+            --success: #1E6F5C;
+            --danger: #B8333A;
+            --info: #2C5E9E;
+            --na: #344256;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+        body { background-color: var(--bg-page); color: var(--text-primary); padding-left: 0; }
+        header { background-color: var(--header-bg); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--gold); position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 10px rgba(18, 41, 77, 0.14); }
+        .logo-title { display: flex; align-items: center; gap: 20px; }
+        .logo-title img { height: 55px; width: auto; border-radius: 6px; object-fit: contain; background-color: var(--bg-card); padding: 5px; border: 2px solid var(--gold); }
+        .logo-badge { height: 55px; padding: 0 16px; border-radius: 6px; background-color: var(--bg-card); color: var(--header-bg); display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; letter-spacing: 0.5px; border: 2px solid var(--gold); }
+        .logo-badge i { color: var(--gold); }
+        .logo-title h1 { font-size: 1.4rem; font-weight: 700; color: var(--bg-card); display: flex; align-items: center; gap: 10px; }
+        .logo-title h1 i { color: var(--gold); }
+        .header-actions { display: flex; gap: 15px; }
+        .btn-upload { background-color: var(--gold); color: var(--header-bg); border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 700; transition: all 0.25s; display: inline-flex; align-items: center; gap: 8px; text-align: center; font-size: 0.9rem; }
+        .btn-upload:hover { background-color: var(--gold-hover); transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.18); }
+        input[type="file"] { display: none; }
+        .container { padding: 30px; max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 25px; }
+        .card { background-color: var(--bg-card); border-radius: 12px; padding: 25px; box-shadow: 0 4px 15px rgba(18, 41, 77, 0.05); border: 1px solid var(--border-color); }
+        .card h2 { font-size: 1.2rem; margin-bottom: 20px; color: var(--header-bg); border-bottom: 2px solid var(--gold); padding-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        .card h2 i { color: var(--gold); }
+        .filters-grid { display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; }
+        .filter-group { display: flex; flex-direction: column; gap: 8px; position: relative; }
+        .filter-group label { font-size: 0.9rem; font-weight: 600; color: var(--header-bg); }
+        input[type="text"] { background-color: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px 15px; border-radius: 6px; width: 350px; font-size: 0.95rem; transition: border-color 0.2s; }
+        input[type="text"]:focus { outline: none; border-color: var(--header-bg); box-shadow: 0 0 0 3px rgba(18, 41, 77, 0.08); }
+        .msel-container { position: relative; width: 240px; }
+        .msel-header { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 10px 15px; border-radius: 6px; cursor: pointer; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+        .msel-header:hover { border-color: var(--gold); }
+        .msel-dropdown { position: absolute; top: 100%; left: 0; right: 0; background-color: var(--bg-card); border: 1px solid var(--border-color); border-top: none; max-height: 150px; overflow-y: auto; display: none; z-index: 10; border-radius: 0 0 6px 6px; box-shadow: 0 6px 12px rgba(18, 41, 77, 0.12); }
+        .msel-dropdown.show { display: block; }
+        .msel-option { padding: 10px 15px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem; color: var(--text-primary); }
+        .msel-option:hover { background-color: var(--hover-bg); }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .kpi-card { text-align: center; padding: 25px; border-left: 6px solid var(--gold); position: relative; overflow: hidden; }
+        .kpi-card::after { content: '\f0b1'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; right: -10px; bottom: -20px; font-size: 5rem; opacity: 0.05; color: var(--header-bg); transform: rotate(-15deg); }
+        .kpi-card.success { border-left-color: var(--success); }
+        .kpi-card.danger { border-left-color: var(--danger); }
+        .kpi-title { font-size: 0.95rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .kpi-value { font-size: 2.5rem; font-weight: 700; color: var(--header-bg); }
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .chart-container { position: relative; height: 350px; width: 100%; }
+        .comments-list { display: flex; flex-direction: column; gap: 15px; max-height: 350px; overflow-y: auto; padding-right: 10px; }
+        .comment-item { background-color: var(--hover-bg); padding: 15px; border-radius: 8px; border-left: 4px solid var(--gold); border-top: 1px solid #EAE2CE; border-right: 1px solid #EAE2CE; border-bottom: 1px solid #EAE2CE; position: relative; }
+        .comment-item .author { font-size: 0.95rem; color: var(--header-bg); margin-bottom: 4px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .comment-item .author::before { content: '\f007'; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--gold); }
+        .comment-item .email-sub { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; }
+        .table-wrapper { overflow-x: auto; max-height: 600px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background-color: var(--header-bg); color: var(--bg-card); padding: 15px; position: sticky; top: 0; cursor: pointer; user-select: none; font-weight: 600; white-space: nowrap; z-index: 2; border-bottom: 2px solid var(--gold); }
+        th:hover { background-color: #1B3B6B; }
+        td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); white-space: nowrap; max-width: 400px; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem; }
+        tr:hover td { background-color: var(--hover-bg); }
+        td.nome-link { color: var(--header-bg); font-weight: 700; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; transition: all 0.25s; }
+        td.nome-link:hover { text-decoration-color: var(--gold); color: var(--gold); }
+        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; display: inline-block; text-align: center; }
+        .status-sim { background-color: #E3F2EE; color: var(--success); }
+        .status-nao { background-color: #FBEAEB; color: var(--danger); }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(18, 41, 77, 0.65); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(4px); }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background-color: var(--bg-card); border-radius: 12px; width: 800px; max-width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 32px rgba(18, 41, 77, 0.28); position: relative; animation: slideIn 0.25s ease-out; border: 1px solid var(--border-color); }
+        @keyframes slideIn { from { transform: translateY(-25px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { background-color: var(--header-bg); color: var(--bg-card); padding: 20px; border-radius: 12px 12px 0 0; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 2; }
+        .modal-header h3 { font-size: 1.25rem; display: flex; align-items: center; gap: 10px; }
+        .modal-header h3 i { color: var(--gold); }
+        .btn-close { background: none; border: none; color: var(--bg-card); font-size: 1.5rem; cursor: pointer; transition: color 0.25s; padding: 0; }
+        .btn-close:hover { color: var(--gold); }
+        .modal-body { padding: 25px; }
+        .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 10px; }
+        .answer-box { background-color: var(--hover-bg); padding: 15px; border-radius: 8px; border-left: 4px solid var(--gold); }
+        .answer-box.full-width { grid-column: 1 / -1; }
+        .answer-label { font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 5px; text-transform: uppercase; }
+        .answer-value { font-size: 1.05rem; color: var(--text-primary); font-weight: 600; }
+        .modal-empty { text-align: center; padding: 40px; color: var(--text-secondary); font-size: 1.1rem; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-page); }
+        ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--header-bg); }
+
+        /* SIDEBAR RETRÁTIL */
+        .sidebar { position: fixed; top: 0; left: -260px; width: 260px; height: 100vh; background-color: var(--header-bg); color: var(--bg-card); transition: left 0.3s ease; z-index: 2000; display: flex; flex-direction: column; justify-content: space-between; padding: 15px 0; font-family: 'Montserrat', sans-serif; box-shadow: 4px 0 14px rgba(18, 41, 77, 0.35); border-right: 3px solid var(--gold); }
+        .sidebar.open { left: 0; }
+        .sidebar-header { padding: 0 15px 15px 15px; border-bottom: 1px solid rgba(255,255,255,0.16); margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .sidebar-header h2 { font-size: 1.05rem; margin-bottom: 3px; color: var(--gold); font-weight: 700; }
+        .sidebar-header p { font-size: 0.75rem; color: #D6DCE6; margin: 0; }
+        .sidebar-menu { padding: 0 10px; display: flex; flex-direction: column; gap: 8px; }
+        .sidebar-btn { background-color: transparent; color: var(--bg-card); border: 1px solid transparent; border-radius: 6px; padding: 10px 12px; text-align: left; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; font-family: 'Montserrat', sans-serif; font-size: 0.85rem; transition: all 0.2s; }
+        .sidebar-btn:hover { background-color: rgba(255,255,255,0.1); }
+        .sidebar-btn.active { background-color: rgba(201, 162, 75, 0.18); color: var(--gold); border: 1px solid var(--gold); }
+        .sidebar-btn.outline { border: 1px solid rgba(255,255,255,0.55); justify-content: center; }
+        .sidebar-btn.outline:hover { border-color: var(--gold); color: var(--gold); }
+        .sidebar-btn.outline-gold { background-color: rgba(201, 162, 75, 0.14); color: var(--gold); border: 1px solid var(--gold); justify-content: center; }
+        .sidebar-btn.outline-gold:hover { background-color: rgba(201, 162, 75, 0.25); }
+        .sidebar-btn.filled-gold { background-color: var(--gold); color: var(--header-bg); justify-content: center; font-weight: 700; }
+        .sidebar-btn.filled-gold:hover { background-color: var(--gold-hover); }
+        .close-sidebar-btn { background: none; border: none; color: var(--bg-card); font-size: 1.2rem; cursor: pointer; }
+        .close-sidebar-btn:hover { color: var(--gold); }
+
+        /* SETA DRAGGABLE NO MEIO DA TELA */
+        .sidebar-toggle-btn {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            left: 0;
+            background-color: var(--header-bg);
+            color: var(--gold);
+            border: 2px solid var(--gold);
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+            padding: 15px 14px;
+            font-size: 1.2rem;
+            cursor: grab;
+            z-index: 1500;
+            box-shadow: 2px 4px 10px rgba(18, 41, 77, 0.25);
+            transition: background-color 0.25s;
+        }
+        .sidebar-toggle-btn:active { cursor: grabbing; }
+        .sidebar-toggle-btn:hover { background-color: #1B3B6B; }
+
+        @media (max-width: 900px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .content-grid { grid-template-columns: 1fr; }
+            input[type="text"], #questionSelector { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- BOTÃO PARA ABRIR A SIDEBAR -->
+    <button id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Arraste para ajustar a altura">
+        <i class="fa-solid fa-chevron-right"></i>
+    </button>
+
+    <!-- SIDEBAR -->
+    <aside id="mySidebar" class="sidebar">
+        <div>
+            <div class="sidebar-header">
+                <div>
+                    <h2>TJBANK</h2>
+                    <p>Serviços Administrativos</p>
+                </div>
+                <button class="close-sidebar-btn" onclick="document.getElementById('mySidebar').classList.remove('open')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-menu">
+                <button class="sidebar-btn active" onclick="scrollToSection('top')"><i class="fa-solid fa-table-columns"></i> Visão Geral</button>
+                <button class="sidebar-btn" onclick="scrollToSection('tableSection')"><i class="fa-solid fa-database"></i> Base de Dados</button>
+            </div>
+        </div>
+
+        <div class="sidebar-menu" style="margin-bottom: 10px;">
+            <label class="sidebar-btn outline-gold">
+                <i class="fa-solid fa-image"></i> Embutir Logo TJBANK
+                <input type="file" id="logoInput" style="display:none;" accept="image/*" onchange="changeLogo(event)">
+            </label>
+            <button class="sidebar-btn outline" onclick="downloadTemplate()"><i class="fa-solid fa-download"></i> Baixar Template</button>
+            <button class="sidebar-btn outline" onclick="exportData()"><i class="fa-solid fa-floppy-disk"></i> Exportar Dados</button>
+            <button class="sidebar-btn filled-gold" onclick="generateLink()"><i class="fa-solid fa-share-nodes"></i> Copiar Link</button>
+            <button class="sidebar-btn outline-gold" style="margin-top: 10px;" onclick="document.getElementById('mySidebar').classList.remove('open')"><i class="fa-solid fa-arrow-left"></i> VOLTAR AO MENU</button>
+        </div>
+    </aside>
+
+    <div id="top" style="flex: 1;">
+    <header>
+        <div class="logo-title">
+            <div id="tjbankLogoBadge" class="logo-badge"><i class="fa-solid fa-building-columns"></i> TJBANK</div>
+            <img id="tjbankLogoImg" src="" alt="Logo TJBANK" style="display: none;">
+            <h1><i class="fa-solid fa-plane-departure"></i> Pesquisa Viagens TJBANK</h1>
+        </div>
+        <div class="header-actions">
+            <label class="btn-upload">
+                <i class="fa-solid fa-file-excel"></i> Importar Novo Excel
+                <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" onchange="handleFile(event)">
+            </label>
+        </div>
+    </header>
+    <div class="container">
+        <!-- FILTERS -->
+        <div class="card">
+            <h2><i class="fa-solid fa-filter"></i> Filtros de Pesquisa</h2>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label>Pesquisar Colaborador, E-mail ou Comentário</label>
+                    <input type="text" id="searchComment" placeholder="Digite o nome, e-mail ou texto..." onkeyup="applyGlobalFilters()">
+                </div>
+                <div class="filter-group">
+                    <label>Status da Resposta</label>
+                    <div class="msel-container" id="statusFilter">
+                        <div class="msel-header" onclick="toggleDropdown('statusDropdown')">
+                            <span id="statusLabel">Já responderam (Sim)</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="msel-dropdown" id="statusDropdown">
+                            <label class="msel-option"><input type="checkbox" value="Sim" checked onchange="applyGlobalFilters()"> Já responderam (Sim)</label>
+                            <label class="msel-option"><input type="checkbox" value="Não" onchange="applyGlobalFilters()"> Faltam responder (Não)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="card kpi-card">
+                <div class="kpi-title">Total na Base</div>
+                <div class="kpi-value" id="kpiBase">0</div>
+            </div>
+            <div class="card kpi-card success">
+                <div class="kpi-title">Já Responderam</div>
+                <div class="kpi-value" id="kpiRespostas">0</div>
+            </div>
+            <div class="card kpi-card danger">
+                <div class="kpi-title">Faltam Responder</div>
+                <div class="kpi-value" id="kpiPendentes">0</div>
+            </div>
+            <div class="card kpi-card">
+                <div class="kpi-title" id="kpiTaxaLabel">% de Resposta</div>
+                <div class="kpi-value" id="kpiTaxa">0%</div>
+            </div>
+        </div>
+
+        <!-- ESTATÍSTICAS POR PERGUNTA (COLUNAS G A L) -->
+        <div class="card" style="margin-bottom: 25px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); padding-bottom: 10px; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+                <h2 style="border: none; margin: 0; padding: 0;"><i class="fa-solid fa-chart-bar"></i> Análise de Respostas por Pergunta</h2>
+                <select id="questionSelector" onchange="renderQuestionChart()" style="padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); font-family: 'Montserrat'; font-weight: 600; color: var(--header-bg); font-size: 0.95rem; width: 460px; max-width: 100%; background-color: var(--bg-card);">
+                    <option value="r1">Facilidade de uso da plataforma de reservas</option>
+                    <option value="r2">Agilidade da agência no retorno às solicitações</option>
+                    <option value="r3">Clareza da política de viagens e regras de aprovação</option>
+                    <option value="r4">Custo-benefício das tarifas (passagens, hotéis e locações)</option>
+                    <option value="r5">Suporte em imprevistos (cancelamentos, remarcações e emergências)</option>
+                    <option value="r6">Processo de prestação de contas e reembolso</option>
+                </select>
+            </div>
+            <div id="chartQuestionsContainer" style="min-height: 150px; padding: 10px;"></div>
+        </div>
+
+        <!-- CHARTS & TOP COMMENTS (COLUNA M) -->
+        <div class="content-grid">
+            <div class="card">
+                <h2><i class="fa-solid fa-chart-pie"></i> Resumo de Participação</h2>
+                <div class="chart-container">
+                    <canvas id="chartResumo"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <h2><i class="fa-solid fa-comments"></i> Top Comentários</h2>
+                <div class="comments-list" id="commentsList">
+                    <p style="color:var(--text-secondary); text-align:center; margin-top:20px;">Nenhum comentário carregado.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card" id="tableSection">
+            <h2><i class="fa-solid fa-users"></i> Base de Colaboradores TJBANK</h2>
+            <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:15px;">* Clique no nome do colaborador para ver os detalhes da resposta.</p>
+            <div class="table-wrapper">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable(0)">Colaborador <span></span></th>
+                            <th onclick="sortTable(1)">E-mail <span></span></th>
+                            <th onclick="sortTable(2)">Status <span></span></th>
+                            <th onclick="sortTable(3)">Comentário <span></span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE DETALHES -->
+    <div class="modal-overlay" id="detailsModal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalName"><i class="fa-solid fa-user-circle"></i> Detalhes do Colaborador</h3>
+                <button class="btn-close" onclick="document.getElementById('detailsModal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="modalBody">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.color = '#526075';
+        Chart.defaults.font.family = "'Montserrat', sans-serif";
+        const colors = { success: '#1E6F5C', danger: '#B8333A', gold: '#C9A24B', navy: '#12294D', info: '#2C5E9E', na: '#344256' };
+        let chartInstance = null;
+        let currentSort = { col: -1, asc: true };
+
+        const questionLabels = {
+            r1: 'Facilidade de uso da plataforma de reservas',
+            r2: 'Agilidade da agência no retorno às solicitações',
+            r3: 'Clareza da política de viagens e regras de aprovação',
+            r4: 'Custo-benefício das tarifas (passagens, hotéis e locações)',
+            r5: 'Suporte em imprevistos (cancelamentos, remarcações e emergências)',
+            r6: 'Processo de prestação de contas e reembolso'
+        };
+
+        // DADOS INICIAIS ZERADOS
+        window.__DATA__ = { "resumo": { "total": 0, "responderam": 0, "faltam": 0 }, "colaboradores": [] };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.msel-container')) {
+                    document.querySelectorAll('.msel-dropdown').forEach(d => d.classList.remove('show'));
+                }
+            });
+            applyGlobalFilters();
+            renderQuestionChart();
+            initDraggableBtn();
+        });
+
+        function scrollToSection(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('mySidebar').classList.remove('open');
+        }
+
+        function initDraggableBtn() {
+            const dragBtn = document.getElementById('sidebarToggleBtn');
+            let isDragging = false;
+            let startY, startTop;
+
+            const onDragStart = (e) => {
+                isDragging = false;
+                startY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+                const rect = dragBtn.getBoundingClientRect();
+                startTop = rect.top + (rect.height / 2);
+
+                document.addEventListener(e.type.includes('mouse') ? 'mousemove' : 'touchmove', onDragMove, { passive: false });
+                document.addEventListener(e.type.includes('mouse') ? 'mouseup' : 'touchend', onDragEnd);
+            };
+
+            const onDragMove = (e) => {
+                const currentY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+                const dy = currentY - startY;
+                if (Math.abs(dy) > 3) {
+                    isDragging = true;
+                    e.preventDefault();
+                    let newTop = startTop + dy;
+                    if (newTop < 30) newTop = 30;
+                    if (newTop > window.innerHeight - 30) newTop = window.innerHeight - 30;
+                    dragBtn.style.top = newTop + 'px';
+                }
+            };
+
+            const onDragEnd = () => {
+                document.removeEventListener('mousemove', onDragMove);
+                document.removeEventListener('touchmove', onDragMove);
+                document.removeEventListener('mouseup', onDragEnd);
+                document.removeEventListener('touchend', onDragEnd);
+            };
+
+            dragBtn.addEventListener('mousedown', onDragStart);
+            dragBtn.addEventListener('touchstart', onDragStart, { passive: false });
+
+            dragBtn.addEventListener('click', () => {
+                if (!isDragging) {
+                    document.getElementById('mySidebar').classList.add('open');
+                }
+            });
+        }
+
+        function renderQuestionChart() {
+            const qKey = document.getElementById('questionSelector').value;
+            const data = window.__DATA__.colaboradores.filter(d => d.status === 'Sim' && d[qKey] !== "");
+
+            const counts = { 'Excelente': 0, 'Bom': 0, 'Regular': 0, 'Insatisfeito': 0, 'Não se Aplica': 0 };
+            data.forEach(d => {
+                if (counts[d[qKey]] !== undefined) counts[d[qKey]]++;
+            });
+
+            const total = data.length;
+            const totalValidos = total - counts['Não se Aplica'];
+
+            const pExc = totalValidos > 0 ? (counts['Excelente'] / totalValidos * 100) : 0;
+            const pBom = totalValidos > 0 ? (counts['Bom'] / totalValidos * 100) : 0;
+            const pReg = totalValidos > 0 ? (counts['Regular'] / totalValidos * 100) : 0;
+            const pIns = totalValidos > 0 ? (counts['Insatisfeito'] / totalValidos * 100) : 0;
+            const pNA = total > 0 ? (counts['Não se Aplica'] / total * 100) : 0;
+
+            const formatPct = (val) => val > 0 ? val.toFixed(1) + '%' : '';
+
+            const container = document.getElementById('chartQuestionsContainer');
+            container.innerHTML = `
+                <div style="margin-bottom: 25px;">
+                    <div style="display: flex; height: 55px; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(18, 41, 77, 0.14);">
+                        ${pExc > 0 ? `<div style="width: ${pExc}%; background-color: #12294D; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: bold; font-size: 1.15rem; transition: width 0.5s;" title="Excelente: ${counts['Excelente']}">${formatPct(pExc)}</div>` : ''}
+                        ${pBom > 0 ? `<div style="width: ${pBom}%; background-color: #2C5E9E; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: bold; font-size: 1.15rem; transition: width 0.5s;" title="Bom: ${counts['Bom']}">${formatPct(pBom)}</div>` : ''}
+                        ${pReg > 0 ? `<div style="width: ${pReg}%; background-color: #C9A24B; display: flex; align-items: center; justify-content: center; color: #12294D; font-weight: bold; font-size: 1.15rem; transition: width 0.5s;" title="Regular: ${counts['Regular']}">${formatPct(pReg)}</div>` : ''}
+                        ${pIns > 0 ? `<div style="width: ${pIns}%; background-color: #B8333A; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: bold; font-size: 1.15rem; transition: width 0.5s;" title="Insatisfeito: ${counts['Insatisfeito']}">${formatPct(pIns)}</div>` : ''}
+                    </div>
+                    <div style="display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; margin-top: 15px; font-size: 1rem; font-weight: 600;">
+                        <span style="color: #12294D;"><i class="fa-solid fa-circle"></i> Excelente (${counts['Excelente']})</span>
+                        <span style="color: #2C5E9E;"><i class="fa-solid fa-circle"></i> Bom (${counts['Bom']})</span>
+                        <span style="color: #C9A24B;"><i class="fa-solid fa-circle"></i> Regular (${counts['Regular']})</span>
+                        <span style="color: #B8333A;"><i class="fa-solid fa-circle"></i> Insatisfeito (${counts['Insatisfeito']})</span>
+                    </div>
+                </div>
+                <div style="border-top: 2px dashed var(--border-color); padding-top: 20px; display: flex; align-items: center; justify-content: center; gap: 15px; margin-top: 20px; background-color: var(--hover-bg); border-radius: 8px; padding-bottom: 20px; flex-wrap: wrap;">
+                    <div style="background-color: #12294D; color: #FFFFFF; border: 1px solid #C9A24B; padding: 10px 25px; border-radius: 8px; font-weight: bold; font-size: 1.1rem; box-shadow: 0 2px 6px rgba(18, 41, 77, 0.18);">
+                        <i class="fa-solid fa-ban" style="color: #C9A24B;"></i> Não se Aplica
+                    </div>
+                    <div style="font-size: 1.2rem; font-weight: 600; color: #12294D;">
+                        ${counts['Não se Aplica']} respostas <span style="color: var(--text-secondary); font-size: 1rem;">(${formatPct(pNA)} do total geral)</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleDropdown(id) { document.getElementById(id).classList.toggle('show'); }
+
+        function getSelectedStatuses() {
+            const selected = Array.from(document.querySelectorAll('#statusDropdown input[type="checkbox"]:checked')).map(cb => cb.value);
+            const labelEl = document.getElementById('statusLabel');
+            if (labelEl) {
+                if (selected.length === 2) labelEl.innerText = 'Todos os Status';
+                else if (selected.includes('Sim')) labelEl.innerText = 'Já responderam (Sim)';
+                else if (selected.includes('Não')) labelEl.innerText = 'Faltam responder (Não)';
+                else labelEl.innerText = 'Nenhum selecionado';
+            }
+            return selected;
+        }
+
+        function applyGlobalFilters() {
+            const searchText = document.getElementById('searchComment').value.toLowerCase();
+            const selectedStatuses = getSelectedStatuses();
+            let filteredData = window.__DATA__.colaboradores.filter(row => {
+                const textMatch =
+                    (row.nome && row.nome.toLowerCase().includes(searchText)) ||
+                    (row.email && row.email.toLowerCase().includes(searchText)) ||
+                    (row.comentario && row.comentario.toLowerCase().includes(searchText));
+                const statusMatch = selectedStatuses.includes(row.status);
+                return textMatch && statusMatch;
+            });
+            renderKPIs();
+            renderChart(filteredData);
+            renderComments(filteredData);
+            renderTable(filteredData);
+            renderQuestionChart();
+        }
+
+        function renderKPIs() {
+            const totalBase = window.__DATA__.resumo.total;
+            const responderam = window.__DATA__.resumo.responderam;
+            const faltam = window.__DATA__.resumo.faltam;
+
+            const selectedStatuses = getSelectedStatuses();
+            let taxaLabel = "% de Resposta";
+            let taxaValue = "0%";
+            if (totalBase > 0) {
+                if (selectedStatuses.includes('Sim') && !selectedStatuses.includes('Não')) {
+                    taxaLabel = "% Já Responderam";
+                    taxaValue = ((responderam / totalBase) * 100).toFixed(1).replace('.', ',') + '%';
+                } else if (selectedStatuses.includes('Não') && !selectedStatuses.includes('Sim')) {
+                    taxaLabel = "% Faltam Responder";
+                    taxaValue = ((faltam / totalBase) * 100).toFixed(1).replace('.', ',') + '%';
+                } else {
+                    taxaLabel = "% de Resposta";
+                    taxaValue = ((responderam / totalBase) * 100).toFixed(1).replace('.', ',') + '%';
+                }
+            }
+            document.getElementById('kpiBase').innerText = totalBase;
+            document.getElementById('kpiRespostas').innerText = responderam;
+            document.getElementById('kpiPendentes').innerText = faltam;
+            document.getElementById('kpiTaxaLabel').innerText = taxaLabel;
+            document.getElementById('kpiTaxa').innerText = taxaValue;
+        }
+
+        function renderChart(data) {
+            const respondidos = data.filter(d => d.status === 'Sim').length;
+            const pendentes = data.filter(d => d.status !== 'Sim').length;
+            const ctx = document.getElementById('chartResumo').getContext('2d');
+            if (chartInstance) { chartInstance.destroy(); }
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Já Responderam', 'Faltam Responder'],
+                    datasets: [{
+                        data: [respondidos, pendentes],
+                        backgroundColor: [colors.success, colors.danger],
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        cutout: '65%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { family: "'Montserrat', sans-serif", size: 14 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderComments(data) {
+            const container = document.getElementById('commentsList');
+            container.innerHTML = '';
+            let comComentarios = data.filter(d => d.comentario && d.comentario.trim().length > 0);
+            comComentarios.sort((a, b) => b.comentario.length - a.comentario.length);
+            const topComments = comComentarios.slice(0, 15);
+            if (topComments.length === 0) {
+                container.innerHTML = '<p style="color:var(--text-secondary); text-align:center; margin-top:20px;">Nenhum comentário encontrado.</p>';
+                return;
+            }
+            topComments.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'comment-item';
+                div.innerHTML = `
+                    <div class="author">${item.nome}</div>
+                    ${item.email ? `<div class="email-sub"><i class="fa-solid fa-envelope"></i> ${item.email}</div>` : ''}
+                    <div style="font-size:0.9rem; line-height:1.4;">"${item.comentario}"</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            data.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                const isSim = row.status === 'Sim';
+                const statusBadge = `<span class="status-badge ${isSim ? 'status-sim' : 'status-nao'}">${isSim ? 'Já Respondeu' : 'Pendente'}</span>`;
+                tr.innerHTML = `
+                    <td class="nome-link" title="Clique para ver detalhes" onclick="openDetails(${index})">${row.nome}</td>
+                    <td title="${row.email || ''}">${row.email || '-'}</td>
+                    <td>${statusBadge}</td>
+                    <td title="${row.comentario || ''}">${row.comentario ? row.comentario.substring(0, 60) + (row.comentario.length > 60 ? '...' : '') : '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openDetails(index) {
+            const searchText = document.getElementById('searchComment').value.toLowerCase();
+            const selectedStatuses = getSelectedStatuses();
+            let filteredData = window.__DATA__.colaboradores.filter(row => {
+                const textMatch =
+                    (row.nome && row.nome.toLowerCase().includes(searchText)) ||
+                    (row.email && row.email.toLowerCase().includes(searchText)) ||
+                    (row.comentario && row.comentario.toLowerCase().includes(searchText));
+                const statusMatch = selectedStatuses.includes(row.status);
+                return textMatch && statusMatch;
+            });
+            const row = filteredData[index];
+            if (!row) return;
+            document.getElementById('modalName').innerHTML = `<i class="fa-solid fa-user-circle"></i> ${row.nome}`;
+            const modalBody = document.getElementById('modalBody');
+            const emailBox = `<div class="answer-box full-width"><div class="answer-label">E-mail (Coluna E / Base)</div><div class="answer-value">${row.email || '-'}</div></div>`;
+            if (row.status !== 'Sim') {
+                modalBody.innerHTML = `
+                    <div class="answer-grid">${emailBox}</div>
+                    <div class="modal-empty"><i class="fa-solid fa-clock" style="font-size:3rem; color:var(--gold); margin-bottom:15px;"></i><p>Este colaborador TJBANK ainda não respondeu à pesquisa.</p></div>
+                `;
+            } else {
+                modalBody.innerHTML = `
+                    <div class="answer-grid">
+                        ${emailBox}
+                        <div class="answer-box"><div class="answer-label">${questionLabels.r1}</div><div class="answer-value">${row.r1 || '-'}</div></div>
+                        <div class="answer-box"><div class="answer-label">${questionLabels.r2}</div><div class="answer-value">${row.r2 || '-'}</div></div>
+                        <div class="answer-box"><div class="answer-label">${questionLabels.r3}</div><div class="answer-value">${row.r3 || '-'}</div></div>
+                        <div class="answer-box"><div class="answer-label">${questionLabels.r4}</div><div class="answer-value">${row.r4 || '-'}</div></div>
+                        <div class="answer-box"><div class="answer-label">${questionLabels.r5}</div><div class="answer-value">${row.r5 || '-'}</div></div>
+                        <div class="answer-box"><div class="answer-label">${questionLabels.r6}</div><div class="answer-value">${row.r6 || '-'}</div></div>
+                        <div class="answer-box full-width"><div class="answer-label">Comentários ou sugestões de melhoria (Coluna M)</div><div class="answer-value" style="font-weight:400; font-style:italic;">${row.comentario ? '"' + row.comentario + '"' : 'Nenhum comentário deixado.'}</div></div>
+                    </div>`;
+            }
+            document.getElementById('detailsModal').classList.add('active');
+        }
+
+        function closeModal(event) {
+            if (event.target.id === 'detailsModal') {
+                document.getElementById('detailsModal').classList.remove('active');
+            }
+        }
+
+        function sortTable(columnIndex) {
+            const table = document.getElementById("dataTable");
+            const headers = table.querySelectorAll("th span");
+            headers.forEach(s => s.innerText = "");
+            let asc = true;
+            if (currentSort.col === columnIndex) { asc = !currentSort.asc; }
+            currentSort = { col: columnIndex, asc: asc };
+            headers[columnIndex].innerHTML = asc ? " <i class='fa-solid fa-arrow-up'></i>" : " <i class='fa-solid fa-arrow-down'></i>";
+            const tbody = document.getElementById('tableBody');
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+            rows.sort((a, b) => {
+                let valA = a.children[columnIndex].innerText.trim().toLowerCase();
+                let valB = b.children[columnIndex].innerText.trim().toLowerCase();
+                if (valA < valB) return asc ? -1 : 1;
+                if (valA > valB) return asc ? 1 : -1;
+                return 0;
+            });
+            tbody.innerHTML = '';
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // Funções da Sidebar
+        function changeLogo(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = document.getElementById('tjbankLogoImg');
+                const badge = document.getElementById('tjbankLogoBadge');
+                img.src = event.target.result;
+                img.style.display = 'inline-block';
+                badge.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function downloadTemplate() {
+            if (typeof XLSX === 'undefined') { alert('Biblioteca XLSX não carregada.'); return; }
+            const wb = XLSX.utils.book_new();
+            const wsRespostas = XLSX.utils.json_to_sheet([{
+                "Col_A": "",
+                "Id": 1,
+                "Hora de início": "2026-11-16 08:05:33",
+                "Hora de conclusão": "2026-11-16 08:07:43",
+                "Email": "exemplo@tjbank.com.br",
+                "Nome": "Exemplo da Silva",
+                "Facilidade de uso da plataforma de reservas.": "Excelente",
+                "Agilidade da agência no retorno às solicitações.": "Bom",
+                "Clareza da política de viagens e das regras de aprovação.": "Regular",
+                "Custo-benefício das tarifas (passagens, hotéis e locações).": "Bom",
+                "Suporte em imprevistos (cancelamentos, remarcações e emergências).": "Excelente",
+                "Processo de prestação de contas e reembolso.": "Bom",
+                "💬 Comentários ou sugestões de melhoria:": "Ótimo atendimento na viagem TJBANK."
+            }]);
+            const wsBase = XLSX.utils.json_to_sheet([{
+                "NOME": "Exemplo da Silva",
+                "E-MAIL": "exemplo@tjbank.com.br",
+                "RESPONDEU?": "Sim"
+            }]);
+            const wsPendentes = XLSX.utils.json_to_sheet([{
+                "NOME": "Exemplo Pendente Silva",
+                "E-MAIL": "pendente@tjbank.com.br"
+            }]);
+            XLSX.utils.book_append_sheet(wb, wsRespostas, "Respostas");
+            XLSX.utils.book_append_sheet(wb, wsBase, "Base");
+            XLSX.utils.book_append_sheet(wb, wsPendentes, "Pendentes");
+            XLSX.writeFile(wb, "Template_Pesquisa_TJBANK.xlsx");
+        }
+
+        function exportData() {
+            if (typeof XLSX === 'undefined') { alert('Biblioteca XLSX não carregada.'); return; }
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(window.__DATA__.colaboradores);
+            XLSX.utils.book_append_sheet(wb, ws, "Base TJBANK Exportada");
+            XLSX.writeFile(wb, "Dashboard_TJBANK_Export.xlsx");
+        }
+
+        function generateLink() {
+            navigator.clipboard.writeText(window.location.href).then(() => alert("Link copiado para a área de transferência!"));
+        }
+
+        function cleanCell(val) {
+            if (val === null || val === undefined) return "";
+            const str = String(val).trim();
+            return (str.toLowerCase() === "nan" || str.toLowerCase() === "null") ? "" : str;
+        }
+
+        function handleFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+
+                    const baseByEmail = new Map();
+                    const baseByName = new Map();
+                    const baseEntries = [];
+
+                    const baseSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'base') ||
+                                          workbook.SheetNames.find(n => n.toLowerCase().includes('base'));
+
+                    if (baseSheetName) {
+                        const sheetBase = XLSX.utils.sheet_to_json(workbook.Sheets[baseSheetName], { header: "A", defval: "" });
+                        sheetBase.slice(1).forEach(r => {
+                            const nome = cleanCell(r.A);
+                            const email = cleanCell(r.B);
+                            const respondeu = cleanCell(r.C);
+                            if (nome || email) {
+                                const entry = { nome, email, respondeu };
+                                baseEntries.push(entry);
+                                if (email) baseByEmail.set(email.toLowerCase(), entry);
+                                if (nome) baseByName.set(nome.toLowerCase(), entry);
+                            }
+                        });
+                    }
+
+                    // Aba Respostas: E = E-mail, F = Nome, G..L = r1..r6, M = Comentário
+                    let respostasData = [];
+                    const respSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'respostas') ||
+                                          workbook.SheetNames.find(n => n.toLowerCase().includes('resposta'));
+
+                    if (respSheetName) {
+                        const sheetResp = XLSX.utils.sheet_to_json(workbook.Sheets[respSheetName], { header: "A", defval: "" });
+                        respostasData = sheetResp.slice(1).map(r => {
+                            const emailRaw = cleanCell(r.E);
+                            const nomeRaw = cleanCell(r.F);
+                            const r1 = cleanCell(r.G);
+                            const r2 = cleanCell(r.H);
+                            const r3 = cleanCell(r.I);
+                            const r4 = cleanCell(r.J);
+                            const r5 = cleanCell(r.K);
+                            const r6 = cleanCell(r.L);
+                            const comentario = cleanCell(r.M);
+
+                            const temDados = emailRaw || nomeRaw || r1 || r2 || r3 || r4 || r5 || r6 || comentario;
+                            if (!temDados) return null;
+
+                            const matchedBase =
+                                (emailRaw && baseByEmail.get(emailRaw.toLowerCase())) ||
+                                (nomeRaw && baseByName.get(nomeRaw.toLowerCase())) ||
+                                null;
+
+                            const nomeVinculado = (matchedBase && matchedBase.nome) || nomeRaw || emailRaw;
+                            const emailVinculado = (matchedBase && matchedBase.email) || emailRaw || "";
+
+                            return {
+                                nome: nomeVinculado,
+                                email: emailVinculado,
+                                r1, r2, r3, r4, r5, r6,
+                                comentario
+                            };
+                        }).filter(Boolean);
+                    }
+
+                    // Aba Pendentes: A = NOME, B = E-MAIL
+                    let pendentesData = [];
+                    const pendSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'pendentes') ||
+                                          workbook.SheetNames.find(n => n.toLowerCase().includes('pendente'));
+
+                    if (pendSheetName) {
+                        const sheetPendentes = XLSX.utils.sheet_to_json(workbook.Sheets[pendSheetName], { header: "A", defval: "" });
+                        pendentesData = sheetPendentes.slice(1).map(r => {
+                            const nome = cleanCell(r.A);
+                            const email = cleanCell(r.B);
+                            if (!nome && !email) return null;
+
+                            const matchedBase =
+                                (email && baseByEmail.get(email.toLowerCase())) ||
+                                (nome && baseByName.get(nome.toLowerCase())) ||
+                                null;
+
+                            return {
+                                nome: (matchedBase && matchedBase.nome) || nome || email,
+                                email: (matchedBase && matchedBase.email) || email || ""
+                            };
+                        }).filter(Boolean);
+                    }
+
+                    let finalColaboradores = [];
+
+                    respostasData.forEach(resp => {
+                        finalColaboradores.push({
+                            nome: resp.nome,
+                            email: resp.email,
+                            status: "Sim",
+                            r1: resp.r1,
+                            r2: resp.r2,
+                            r3: resp.r3,
+                            r4: resp.r4,
+                            r5: resp.r5,
+                            r6: resp.r6,
+                            comentario: resp.comentario
+                        });
+                    });
+
+                    pendentesData.forEach(pend => {
+                        const jaExiste = finalColaboradores.some(c =>
+                            (pend.email && c.email && c.email.toLowerCase() === pend.email.toLowerCase()) ||
+                            (pend.nome && c.nome && c.nome.toLowerCase() === pend.nome.toLowerCase())
+                        );
+                        if (!jaExiste) {
+                            finalColaboradores.push({
+                                nome: pend.nome,
+                                email: pend.email,
+                                status: "Não",
+                                r1: "",
+                                r2: "",
+                                r3: "",
+                                r4: "",
+                                r5: "",
+                                r6: "",
+                                comentario: ""
+                            });
+                        }
+                    });
+
+                    baseEntries.forEach(b => {
+                        const nomeFinal = b.nome || b.email;
+                        const jaExiste = finalColaboradores.some(c =>
+                            (b.email && c.email && c.email.toLowerCase() === b.email.toLowerCase()) ||
+                            (nomeFinal && c.nome && c.nome.toLowerCase() === nomeFinal.toLowerCase())
+                        );
+                        if (!jaExiste && nomeFinal) {
+                            const isSim = b.respondeu && b.respondeu.toLowerCase() === 'sim';
+                            finalColaboradores.push({
+                                nome: nomeFinal,
+                                email: b.email || "",
+                                status: isSim ? "Sim" : "Não",
+                                r1: "",
+                                r2: "",
+                                r3: "",
+                                r4: "",
+                                r5: "",
+                                r6: "",
+                                comentario: ""
+                            });
+                        }
+                    });
+
+                    finalColaboradores.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+                    const total = finalColaboradores.length;
+                    const responderam = finalColaboradores.filter(c => c.status === "Sim").length;
+                    const faltam = total - responderam;
+
+                    window.__DATA__ = {
+                        resumo: { total: total, responderam: responderam, faltam: faltam },
+                        colaboradores: finalColaboradores
+                    };
+
+                    document.getElementById('searchComment').value = '';
+                    document.querySelectorAll('#statusDropdown input[type="checkbox"]').forEach(cb => {
+                        if (cb.value === "Sim") cb.checked = true;
+                        if (cb.value === "Não") cb.checked = false;
+                    });
+                    applyGlobalFilters();
+                    alert("Dados TJBANK sincronizados com sucesso!");
+                } catch (err) {
+                    console.error("Erro ao importar planilha:", err);
+                    alert("Erro ao ler a planilha do TJBANK. Verifique se as abas Base, Respostas e Pendentes estão presentes.");
+                } finally {
+                    e.target.value = "";
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+    </script>
+</body>
+</html>
